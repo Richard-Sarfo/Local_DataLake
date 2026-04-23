@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw tables loaded from the data lake by the ingestion script."
+    schema: raw
+    tables:
+      - name: raw_sales
+        description: "One row per order line ingested from data/raw/raw_sales.csv."
+        columns:
+          - name: order_id
+            description: "Primary key for a sale."
+            tests:
+              - unique
+              - not_null
+          - name: sale_date
+            tests:
+              - not_null
+          - name: customer_id
+            tests:
+              - not_null
+          - name: product_id
+            tests:
+              - not_null
+          - name: amount
+            tests:
+              - not_null
