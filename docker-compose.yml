@@ -1,4 +1,9 @@
 # Local data lakehouse lab — Airflow (LocalExecutor) + Postgres metadata DB.
+#
+# All lab code (scripts/, dbt_project/) and state (data/, warehouse/) is
+# bind-mounted into the Airflow containers so the DAG can run the scripts and
+# dbt commands in place. The DuckDB warehouse file lives on the host at
+# ./warehouse/warehouse.db and is shared by the ingest script and dbt.
 
 x-airflow-common: &airflow-common
   build: ./airflow
@@ -9,6 +14,7 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+    # Silence the "default connections" noise on first boot.
     AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS: "false"
   volumes:
     - ./airflow/dags:/opt/airflow/dags
@@ -65,6 +71,16 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
     restart: always
     depends_on:
       postgres:
