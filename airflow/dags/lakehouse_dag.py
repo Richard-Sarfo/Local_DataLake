@@ -1,0 +1,35 @@
+"""Lakehouse pipeline DAG — data generation stage.
+
+Will grow to: generate_raw_sales -> ingest_to_duckdb -> dbt_deps -> dbt_run
+-> dbt_test -> dbt_docs. Scripts/ and dbt_project/ are bind-mounted into the
+Airflow containers at /opt/lakehouse/.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from airflow import DAG
+from airflow.operators.bash import BashOperator
+
+DEFAULT_ARGS = {
+    "owner": "data-eng",
+    "depends_on_past": False,
+    "retries": 1,
+    "retry_delay": timedelta(minutes=2),
+}
+
+with DAG(
+    dag_id="lakehouse_pipeline",
+    description="Generate CSV -> load DuckDB -> dbt build (staging + marts)",
+    schedule="@daily",
+    start_date=datetime(2025, 1, 1),
+    catchup=False,
+    default_args=DEFAULT_ARGS,
+    tags=["lakehouse", "dbt", "duckdb"],
+) as dag:
+
+    generate = BashOperator(
+        task_id="generate_raw_sales",
+        bash_command="python /opt/lakehouse/scripts/generate_raw_sales.py",
+    )
