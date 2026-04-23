@@ -1,8 +1,11 @@
-"""Lakehouse pipeline DAG — data generation stage.
+"""Lakehouse pipeline DAG.
 
-Will grow to: generate_raw_sales -> ingest_to_duckdb -> dbt_deps -> dbt_run
--> dbt_test -> dbt_docs. Scripts/ and dbt_project/ are bind-mounted into the
-Airflow containers at /opt/lakehouse/.
+generate_raw_sales -> ingest_to_duckdb -> dbt_deps -> dbt_run -> dbt_test -> dbt_docs
+
+Everything runs inside the Airflow container — the custom Dockerfile at
+airflow/Dockerfile installs dbt-core, dbt-duckdb, and duckdb so BashOperator
+can invoke them directly. The scripts/ and dbt_project/ directories are
+bind-mounted at /opt/lakehouse/ and the DuckDB file at /warehouse/warehouse.db.
 """
 
 from __future__ import annotations
@@ -63,4 +66,12 @@ with DAG(
         ),
     )
 
-    generate >> ingest >> dbt_deps >> dbt_run >> dbt_test
+    dbt_docs = BashOperator(
+        task_id="dbt_docs",
+        bash_command=(
+            "cd /opt/lakehouse/dbt_project && "
+            "dbt docs generate --profiles-dir /opt/lakehouse/dbt_project"
+        ),
+    )
+
+    generate >> ingest >> dbt_deps >> dbt_run >> dbt_test >> dbt_docs
