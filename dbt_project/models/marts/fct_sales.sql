@@ -1,5 +1,17 @@
+{{
+    config(
+        materialized = 'incremental',
+        unique_key   = 'order_id',
+        on_schema_change = 'append_new_columns'
+    )
+}}
+
 with sales as (
     select * from {{ ref('stg_sales') }}
+
+    {% if is_incremental() %}
+        where sale_date > (select coalesce(max(sale_date), date '1900-01-01') from {{ this }})
+    {% endif %}
 )
 
 select
