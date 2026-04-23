@@ -39,4 +39,12 @@ with DAG(
         bash_command="python /opt/lakehouse/scripts/ingest_to_duckdb.py",
     )
 
-    generate >> ingest
+    dbt_deps = BashOperator(
+        task_id="dbt_deps",
+        bash_command=(
+            "cd /opt/lakehouse/dbt_project && "
+            "dbt deps --profiles-dir /opt/lakehouse/dbt_project"
+        ),
+    )
+
+    generate >> ingest >> dbt_deps
