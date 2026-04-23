@@ -33,3 +33,10 @@ with DAG(
         task_id="generate_raw_sales",
         bash_command="python /opt/lakehouse/scripts/generate_raw_sales.py",
     )
+
+    ingest = BashOperator(
+        task_id="ingest_to_duckdb",
+        bash_command="python /opt/lakehouse/scripts/ingest_to_duckdb.py",
+    )
+
+    generate >> ingest
