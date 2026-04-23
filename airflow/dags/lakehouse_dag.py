@@ -55,4 +55,12 @@ with DAG(
         ),
     )
 
-    generate >> ingest >> dbt_deps >> dbt_run
+    dbt_test = BashOperator(
+        task_id="dbt_test",
+        bash_command=(
+            "cd /opt/lakehouse/dbt_project && "
+            "dbt test --profiles-dir /opt/lakehouse/dbt_project"
+        ),
+    )
+
+    generate >> ingest >> dbt_deps >> dbt_run >> dbt_test
